@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (unreleased)
+
+- `declareShipment()` and `listShipments()`: declare the parcel of a paid sale
+  (`POST /transactions/{uuid}/shipments`). The tracking goes into the sale's delivery file,
+  the evidence shown when a customer disputes the payment; it does not release a payout held
+  until delivery. Repeating a declaration is safe and only fills in empty fields. Refusals carry
+  a stable code in `ApiException::getErrorCode()`.
+
 ## 1.1.0
 
 - **API key authentication**: `new Client(['api_key' => 'pk_live_egt_...'])`. No login, no

@@ -92,6 +92,8 @@ http_response_code(200);
 |--------|-------------|
 | `createPaymentLink(array $payload): array` | Create a payment link (`webhook`, `external_id`, `customer`… passed through). |
 | `getTransaction(string $uuid): array` | Fetch one transaction (definitive status). |
+| `declareShipment(string $uuid, array $shipment): array` | Declare the parcel of a paid sale (`tracking_number`, `carrier`, `tracking_url`, `shipped_at`). Evidence for a dispute; it does not release a payout held until delivery. Safe to repeat. |
+| `listShipments(string $uuid): array` | The parcels declared for a sale. |
 | `listTransactions(): array` | Deprecated: the API serves no `GET /transactions` list to integrations today. |
 | `usesApiKey(): bool` | Whether the client authenticates with an API key. |
 | `login(): string` / `getToken(): string` | Deprecated e-mail + password mode only (fails once MFA is enabled). |
