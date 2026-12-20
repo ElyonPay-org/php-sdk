@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.0
 
 - `declareShipment()` and `listShipments()`: declare the parcel of a paid sale
   (`POST /transactions/{uuid}/shipments`). The tracking goes into the sale's delivery file,
