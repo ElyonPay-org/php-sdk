@@ -146,4 +146,62 @@ final class ClientTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         new Client(['api_key' => '   '], new FakeHttpClient([]));
     }
+
+    public function testDeclareShipmentPostsTheParcelAndReadsTheAnswer(): void
+    {
+        $http   = new FakeHttpClient([['status' => 201, 'body' => '{"created":true,"shipment":{"id":7,"tracking_number":"RR123456785FR","carrier":"La Poste"}}']]);
+        $client = new Client(['api_key' => self::KEY], $http);
+
+        $result = $client->declareShipment('CM01abc', ['tracking_number' => ' RR123456785FR ', 'carrier' => 'La Poste']);
+
+        self::assertTrue($result['created']);
+        self::assertSame('RR123456785FR', $result['shipment']['tracking_number']);
+        self::assertSame('POST', $http->requests[0]['method']);
+        self::assertStringEndsWith('/api/transactions/CM01abc/shipments', $http->requests[0]['url']);
+        self::assertSame(['tracking_number' => 'RR123456785FR', 'carrier' => 'La Poste'], json_decode((string) $http->requests[0]['body'], true));
+    }
+
+    public function testAReplayedShipmentIsNotAnError(): void
+    {
+        $http   = new FakeHttpClient([['status' => 200, 'body' => '{"created":false,"shipment":{"id":7,"tracking_number":"RR123456785FR"}}']]);
+        $client = new Client(['api_key' => self::KEY], $http);
+
+        self::assertFalse($client->declareShipment('CM01abc', ['tracking_number' => 'RR123456785FR'])['created']);
+    }
+
+    public function testARefusedShipmentCarriesItsStableCode(): void
+    {
+        $http   = new FakeHttpClient([['status' => 400, 'body' => '{"code":"NOT_SHIPPABLE","message":["Transaction is CREATED: only a paid sale can have a shipment."]}']]);
+        $client = new Client(['api_key' => self::KEY], $http);
+
+        try {
+            $client->declareShipment('CM01abc', ['tracking_number' => 'RR123456785FR']);
+            self::fail('Expected an ApiException');
+        } catch (ApiException $e) {
+            self::assertSame('NOT_SHIPPABLE', $e->getErrorCode());
+            self::assertSame(400, $e->getHttpStatus());
+        }
+    }
+
+    public function testAShipmentWithoutNumberIsRefusedLocally(): void
+    {
+        $http   = new FakeHttpClient([]);
+        $client = new Client(['api_key' => self::KEY], $http);
+
+        $this->expectException(\InvalidArgumentException::class);
+        try {
+            $client->declareShipment('CM01abc', ['carrier' => 'UPS', 'tracking_number' => '  ']);
+        } finally {
+            self::assertCount(0, $http->requests, 'nothing is sent without a tracking number');
+        }
+    }
+
+    public function testListShipments(): void
+    {
+        $http   = new FakeHttpClient([['status' => 200, 'body' => '{"shipments":[{"id":7,"tracking_number":"RR123456785FR"}]}']]);
+        $client = new Client(['api_key' => self::KEY], $http);
+
+        self::assertSame(['RR123456785FR'], array_column($client->listShipments('CM01abc'), 'tracking_number'));
+        self::assertSame('GET', $http->requests[0]['method']);
+    }
 }

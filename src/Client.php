@@ -191,6 +191,52 @@ final class Client
     }
 
     /**
+     * Declare the parcel of a paid sale (POST /transactions/{uuid}/shipments).
+     *
+     * Fields: tracking_number (required, 4 to 64 characters), carrier, tracking_url (http/https),
+     * shipped_at (ISO 8601). The shipment goes into the sale's delivery file: it is the evidence
+     * ElyonPay shows when a customer disputes the payment. It does NOT release a payout held until
+     * delivery — only the customer's delivery code, or ElyonPay reading the tracking, does.
+     *
+     * Safe to call again with the same tracking number: the API answers with the shipment already
+     * recorded ("created" false) and only fills in fields that were still empty. A refusal carries a
+     * stable code in ApiException::getErrorCode() (NOT_SHIPPABLE, INVALID_TRACKING_NUMBER,
+     * INVALID_TRACKING_URL, INVALID_SHIPPED_AT, TOO_MANY_SHIPMENTS, SHIPMENT_CONFLICT on a
+     * concurrent duplicate: retry).
+     *
+     * @param array<string,mixed> $shipment
+     *
+     * @return array{created:bool, shipment:array<string,mixed>}
+     */
+    public function declareShipment(string $transactionId, array $shipment): array
+    {
+        $number = isset($shipment['tracking_number']) ? trim((string) $shipment['tracking_number']) : '';
+        if ($number === '') {
+            throw new \InvalidArgumentException('Missing required field "tracking_number".');
+        }
+        $shipment['tracking_number'] = $number;
+
+        $data = $this->authedRequest('POST', '/transactions/' . rawurlencode($transactionId) . '/shipments', $shipment);
+
+        return [
+            'created'  => (bool) ($data['created'] ?? false),
+            'shipment' => \is_array($data['shipment'] ?? null) ? $data['shipment'] : [],
+        ];
+    }
+
+    /**
+     * The parcels declared for a sale (GET /transactions/{uuid}/shipments), oldest first.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function listShipments(string $transactionId): array
+    {
+        $data = $this->authedRequest('GET', '/transactions/' . rawurlencode($transactionId) . '/shipments');
+
+        return \is_array($data['shipments'] ?? null) ? array_values($data['shipments']) : [];
+    }
+
+    /**
      * List transactions (GET /transactions).
      *
      * @deprecated The API serves no GET /transactions list to integrations today (the merchant
