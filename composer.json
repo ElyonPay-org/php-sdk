@@ -11,7 +11,8 @@
     "support": {
         "docs": "https://docs.elyonpay.com",
         "email": "support@elyonpay.com",
-        "issues": "https://github.com/elyonpay/elyonpay-php-sdk/issues"
+        "issues": "https://github.com/ElyonPay-org/php-sdk/issues",
+        "source": "https://github.com/ElyonPay-org/php-sdk"
     },
     "require": {
         "php": ">=7.4",
