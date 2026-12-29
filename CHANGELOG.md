@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Published on Packagist: `composer require elyonpay/php-sdk` now works without adding the
+  GitHub repository to `repositories`.
+- `composer.json`: the support links point to `ElyonPay-org/php-sdk` (the issues link led to a
+  repository that does not exist). No code change.
+
 ## 1.2.0
 
 - `declareShipment()` and `listShipments()`: declare the parcel of a paid sale
